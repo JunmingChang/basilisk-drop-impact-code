@@ -1,0 +1,41 @@
+#!/bin/bash
+# =====================================================================
+# sweep_fix.pbs — 8 个射流到达计算域顶部工况的 LBOX=8 扩域复算
+# 结果写入 run-<case>_L8/，不覆盖首轮 run-<case>/
+# 用法：在仓库根目录执行  qsub jobs/sweep_fix.pbs
+# 并行配置：8 个工况同时运行，每个 4 个 OpenMP 线程
+# =====================================================================
+#PBS -N drop_fix
+#PBS -l nodes=1:ppn=32
+#PBS -j oe
+
+cd $PBS_O_WORKDIR
+
+fix_case () {
+  local WE=$1 VS=$2
+  local CASE=we${WE}_v${VS}
+  mkdir -p run-${CASE}_L8
+  (
+    cd run-${CASE}_L8
+    rm -f f.gif.ppm facets.dat log.txt sim_${CASE}
+    cp ../src/drop_impact.c .
+    qcc -disable-dimensions -O2 -fopenmp \
+         -DWE=${WE} -DVSTAR=${VS} -DMAXLEVEL=10 \
+         -DTEND=8 -DHIT=1 -DLBOX=8 \
+         -autolink drop_impact.c -o sim_${CASE} -lm \
+      && OMP_NUM_THREADS=4 ./sim_${CASE} > /dev/null 2> log.txt
+    echo "[fix ${CASE}] done: $(tail -1 log.txt 2>/dev/null)"
+  ) &
+}
+
+# 首轮计算中 ceiling_touched=True 的 8 个工况
+fix_case 5   0.5
+fix_case 5   1
+fix_case 5   2
+fix_case 5   4
+fix_case 15  0.5
+fix_case 15  1
+fix_case 15  4
+fix_case 40  2
+wait
+echo "[fix] ALL 8 reruns finished at $(date)"

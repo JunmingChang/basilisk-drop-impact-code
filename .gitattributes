@@ -1,0 +1,5 @@
+* text=auto
+*.pbs text eol=lf
+*.c text eol=lf
+*.md text eol=lf
+*.csv text eol=lf

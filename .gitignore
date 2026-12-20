@@ -1,0 +1,9 @@
+run-*/
+run-viz/
+rerun-*/
+*.o
+*.out
+*.ppm
+*.log
+.DS_Store
+.vscode/
